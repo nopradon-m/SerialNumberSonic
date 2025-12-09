@@ -1,0 +1,869 @@
+Screens:
+  Submit Screen:
+    Properties:
+      LoadingSpinnerColor: =RGBA(56, 96, 178, 1)
+      OnVisible: |-
+        =ClearCollect(FinalCollection, 
+                AddColumns(LoadExportCollection,cr519_upc,LookUp(ItemMasterCollection,cr519_itemid = LoadExportCollection[@ItemID],cr519_upc),
+                                                cr519_brandid,LookUp(ItemMasterCollection,cr519_itemid = LoadExportCollection[@ItemID],cr519_brandid),
+                                                company,LookUp(ItemMasterCollection,cr519_itemid = LoadExportCollection[@ItemID],cr519_company),
+                                                cr519_productname,LookUp(ItemMasterCollection,cr519_itemid = LoadExportCollection[@ItemID],cr519_productname),
+                                                cr519_sntrack,LookUp(ItemMasterCollection,cr519_itemid = LoadExportCollection[@ItemID],cr519_sntrack),
+                                                'Line RECID',LookUp(ItemMasterCollection,cr519_itemid = LoadExportCollection[@ItemID],LineRECID),
+                                                'Line Number',LookUp(ItemMasterCollection,cr519_itemid = LoadExportCollection[@ItemID],LineNumber)
+           )
+        );
+
+
+        /*
+
+        ClearCollect(FinalCollection, 
+           AddColumns(ItemMasterCollection, "Line Number", LookUp(LoadExportCollection, ItemID = ItemMasterCollection[@cr519_itemid],LineNumber),
+                                            "Load Export No",LookUp(LoadExportCollection, ItemID = ItemMasterCollection[@cr519_itemid],LoadExportNo),
+                                            "Sales Order No", LookUp(LoadExportCollection, ItemID = ItemMasterCollection[@cr519_itemid],SalesOrderNo),
+                                            "Quantity",LookUp(LoadExportCollection, ItemID = ItemMasterCollection[@cr519_itemid],Quantity),
+                                            "Scanned", LookUp(LoadExportCollection, ItemID = ItemMasterCollection[@cr519_itemid],Scanned),
+                                            "Line RECID",LookUp(LoadExportCollection, ItemID = ItemMasterCollection[@cr519_itemid],LineRECID)
+           )
+        );
+        */
+
+
+        Clear(confirmedList);
+        Set(copyUPC,"");
+        Set(copyitemID,"");
+        SetFocus(upcInput);
+    Children:
+      - Component1_4:
+          Control: CanvasComponent
+          ComponentName: Component1
+          Properties:
+            Height: =70
+      - GalleryConfirmed:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_OneTextVariant_ver4.0
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            BorderThickness: =1
+            Height: =334
+            Items: =SortByColumns(confirmedList,"MPN")
+            TemplateSize: =131
+            Y: =709
+          Children:
+            - Separator3_1:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Fill: =RGBA(0, 18, 107, 1)
+                  Height: =1
+                  OnSelect: =Select(Parent)
+                  Width: =Parent.TemplateWidth
+                  Y: =130
+            - upcShow:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  FontWeight: =FontWeight.Semibold
+                  Height: =30
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: |-
+                    ="UPC : " & ThisItem.UPC
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =399
+                  X: =27
+                  Y: =16
+            - serialNShow:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  FontWeight: =FontWeight.Semibold
+                  Height: =32
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: |-
+                    ="Serial Number : " & ThisItem.SerialNo
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =585
+                  X: =27
+                  Y: =76
+            - DeleteLine:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(56, 96, 178, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =36
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  OnSelect: |+
+                    =Remove(confirmedList,ThisItem);
+                    If(LookUp(FinalCollection,ItemID=itemIDHide.Text,cr519_sntrack = 0),
+
+                    Patch(FinalCollection,LookUp(FinalCollection,ItemID=itemIDHide.Text && LineNumber = Value(ThisItem.LineNumber)),
+                            {Quantity: LookUp(FinalCollection,ItemID=itemIDHide.Text && LineNumber = Value(ThisItem.LineNumber),Quantity)+LookUp(LoadExportCollection,ItemID=itemIDHide.Text && LineNumber = Value(ThisItem.LineNumber),Quantity)});
+                    SetFocus(upcInput);
+                    Reset(upcInput);
+                    Set(copyUPC,"");
+                    ,
+
+                    Patch(FinalCollection,LookUp(FinalCollection,ItemID=itemIDHide.Text&& LineNumber = Value(lineNumPD_1.Text)),
+                            {Quantity: LookUp(FinalCollection,ItemID=itemIDHide.Text&& LineNumber = Value(lineNumPD_1.Text),Quantity)+1});
+                    SetFocus(SerialNInput);
+                    );
+
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Size: =15
+                  Text: ="Delete"
+                  Width: =83
+                  X: =534
+                  Y: =36
+            - upcUpdate:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  FontWeight: =FontWeight.Semibold
+                  Height: =30
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: =ThisItem.UPC
+                  VerticalAlign: =VerticalAlign.Top
+                  Visible: =false
+                  Width: =399
+                  X: =229
+                  Y: =86
+            - upcShow_1:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  FontWeight: =FontWeight.Semibold
+                  Height: =30
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: |-
+                    ="MPN : " & ThisItem.MPN
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =496
+                  X: =27
+                  Y: =46
+            - itemIDHide:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  FontWeight: =FontWeight.Semibold
+                  Height: =30
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: =ThisItem.ItemID
+                  VerticalAlign: =VerticalAlign.Top
+                  Visible: =false
+                  Width: =399
+                  X: =40
+                  Y: =40
+            - qtyShow:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  FontWeight: =FontWeight.Semibold
+                  Height: =34
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: |-
+                    ="QTY : " & If(LookUp(FinalCollection,cr519_upc = upcUpdate.Text,cr519_sntrack = 0),LookUp(LoadExportCollection,ItemID=itemIDHide.Text&& LineNumber = Value(ThisItem.LineNumber),Quantity),"1")
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =137
+                  X: =503
+                  Y: =2
+            - lineNumPD_1:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =37
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: =ThisItem.LineNumber
+                  VerticalAlign: =VerticalAlign.Top
+                  Visible: =false
+                  Width: =339
+                  X: =60
+                  Y: =60
+      - BackSubmitIcon:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(255, 255, 255, 1)
+            Height: =35
+            Icon: =Icon.ChevronLeft
+            OnSelect: |-
+              =Back();
+              Clear(FinalCollection);
+              Reset(upcInput);
+              Reset(SerialNInput);
+              Set(copyUPC,Blank());
+              Set(snOutput,Blank());
+              Clear(confirmedList);
+              Refresh(SNP_ItemMasters);
+              Refresh(SNP_SerialNumbers);
+              Refresh(SNP_LoadExportSalesOrders);
+            Width: =43
+            X: =12
+            Y: =17
+      - upcInput:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Default: =copyUPC
+            Font: =Font.'Open Sans'
+            HoverBorderColor: =RGBA(0, 18, 107, 1)
+            HoverFill: =RGBA(186, 202, 226, 1)
+            OnChange: |-
+              =Select(UpdateSNLog_1);
+              Set(setlinenb,LookUp(FinalCollection,cr519_upc=upcInput.Text,LineNumber));
+            Width: =525
+            X: =92
+            Y: =83
+      - upcError:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(255, 0, 0, 1)
+            Font: =Font.'Open Sans'
+            Height: =37
+            Size: =15
+            Text: =If(IsBlank(upcInput.Text),"","UPC Not Found or Item Fully Scanned")
+            Visible: |+
+              =If(IsBlank(LookUp(FinalCollection, cr519_upc=upcInput.Text && Quantity > 0)),true,false)
+            Width: =403
+            X: =94
+            Y: =153
+      - ProductGallery:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_ThreeTextVariant_ver4.0
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            BorderThickness: =1
+            Height: =335
+            Items: =Filter(FinalCollection,Quantity <> 0)
+            TemplateSize: =142
+            Y: =345
+          Children:
+            - lineNumPD:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =37
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: |-
+                    =//ThisItem.LineNumber
+                    setlinenb
+                  VerticalAlign: =VerticalAlign.Top
+                  Visible: =false
+                  Width: =339
+                  X: =60
+                  Y: =60
+            - upcHide:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =37
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: =ThisItem.cr519_upc
+                  VerticalAlign: =VerticalAlign.Top
+                  Visible: =false
+                  Width: =339
+                  X: =32
+                  Y: =25
+            - itemIDH:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =37
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: =ThisItem.ItemID
+                  VerticalAlign: =VerticalAlign.Top
+                  Visible: =false
+                  Width: =339
+                  X: =40
+                  Y: =40
+            - LineRECIDPD:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  FontWeight: =FontWeight.Semibold
+                  Height: =Self.Size * 1.8
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: =ThisItem.'Line RECID'
+                  VerticalAlign: =VerticalAlign.Top
+                  Visible: =false
+                  Width: =Parent.TemplateWidth - 104
+                  X: =46
+                  Y: =11
+            - BrandPD:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =27
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =14
+                  Text: |-
+                    ="Brand : " & ThisItem.cr519_brandid
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =269
+                  X: =32
+                  Y: =42
+            - Separator2_3:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Fill: =RGBA(0, 18, 107, 1)
+                  Height: =1
+                  OnSelect: =Select(Parent)
+                  Width: =Parent.TemplateWidth
+                  Y: =141
+            - NamePD:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =41
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =14
+                  Text: |-
+                    ="Name : " & ThisItem.cr519_productname
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =564
+                  X: =32
+                  Y: =90
+            - QTYPD:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  FontWeight: =FontWeight.Bold
+                  Height: =31
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Text: |-
+                    ="QTY : " & ThisItem.Quantity
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =170
+                  X: =371
+                  Y: =9
+            - mpnPD:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  FontWeight: =FontWeight.Bold
+                  Height: =31
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Text: |-
+                    ="MPN : " & ThisItem.MPN
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =339
+                  X: =32
+                  Y: =9
+            - itemIDPD:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =25
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =14
+                  Text: |-
+                    ="Location : " & ThisItem.WHLocationID
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =253
+                  X: =371
+                  Y: =65
+            - UPCPD:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =25
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =14
+                  Text: |-
+                    ="UPC : " & ThisItem.cr519_upc
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =339
+                  X: =32
+                  Y: =65
+            - snTrackShow:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =27
+                  OnSelect: =Select(Parent)
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =14
+                  Text: |-
+                    ="SN Track : " & ThisItem.cr519_sntrack
+                  VerticalAlign: =VerticalAlign.Top
+                  Width: =132
+                  X: =371
+                  Y: =42
+            - copyMButton:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(56, 96, 178, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =36
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  OnSelect: |-
+                    =If(IsBlank(upcHide.Text),
+                            Set(copyitemID,Blank());
+                            Set(copyitemID,itemIDH.Text);
+                            Set(setlinenb,LookUp(FinalCollection,ItemID=itemIDH.Text,LineNumber));
+                            Select(UpdateSNupc0_1);
+                    ,
+                            Set(copyUPC,Blank());
+                            Set(copyUPC,upcHide.Text);
+                            Set(setlinenb,LookUp(FinalCollection,cr519_upc=upcInput.Text,LineNumber));
+                            Select(UpdateSNLog);
+                    );
+
+
+
+
+
+
+
+
+                    SetFocus(SerialNInput);
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Size: =15
+                  Text: ="Select"
+                  Width: =83
+                  X: =541
+                  Y: =11
+            - UpdateSNupc0_1:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(56, 96, 178, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  OnSelect: "=If((itemIDH.Text in FinalCollection.ItemID && LookUp(FinalCollection,ItemID=itemIDH.Text,cr519_sntrack) = 0) ,\r\n//&& !(itemIDH in confirmed.UPC),\r\n\r\n    Patch(confirmedList,Defaults(confirmedList),{\r\n            UPC:Blank(),\r\n            SerialNo: \"-\",\r\n            LoadExportNo: ThisItem.LoadExportNo,\r\n            SalesOrderNo: ThisItem.SalesOrderNo,\r\n            LineNumber: ThisItem.LineNumber,\r\n            ItemID: ThisItem.ItemID,\r\n            Company:LookUp(FinalCollection,ItemID=itemIDH.Text,Company),\r\n            LineRECID:ThisItem.LineRECID,\r\n            MPN:ThisItem.MPN,\r\n            IDkey:ThisItem.LoadExportSalesOrder\r\n    }\r\n    );\r\n    Patch(FinalCollection,LookUp(FinalCollection,ItemID=itemIDH.Text && LineNumber = ThisItem.LineNumber),\r\n        {Quantity: LookUp(FinalCollection,ItemID=itemIDH.Text && LineNumber = ThisItem.LineNumber,Quantity)-LookUp(FinalCollection,ItemID=itemIDH.Text && LineNumber = ThisItem.LineNumber,Quantity)});\r\n    Reset(SerialNInput);\r\n\r\nSetFocus(upcInput);\r\nReset(upcInput);\r\nSet(copyUPC,\"\");\r\nNotify(\"Serial Number is not Required\",NotificationType.Information,2000);\r\n    \r\n,SetFocus(SerialNInput));\r\n\r\n\r\n\r\n\r\n\r\n\r\nIf(!IsBlank(LookUp(FinalCollection,Quantity <> 0 && upcInput.Text = cr519_upc)),\r\n\r\nSetFocus(SerialNInput)\r\n//Reset(upcInput);\r\n//Set(copyUPC,\"\");\r\n\r\n\r\n)\r\n\r\n\r\n"
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Size: =19
+                  Text: ="Comfirm"
+                  Visible: |-
+                    =false
+
+                    //If(Avalible.Visible = true,true,false)
+                  Width: =120
+                  X: =80
+                  Y: =72
+            - UpdateSNLog:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(56, 96, 178, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  OnSelect: "=If(!(upcInput.Text in FinalCollection.cr519_upc) || upcInput.Text in confirmedList.UPC ,false,\r\n    If((upcInput.Text in FinalCollection.cr519_upc && LookUp(FinalCollection,cr519_upc=upcInput.Text,cr519_sntrack) = 0), \r\n    //&& !(upcInput in confirmed.UPC),\r\n\r\n\r\n    Patch(confirmedList,Defaults(confirmedList),{\r\n            UPC:upcInput.Text,\r\n            SerialNo: \"-\",\r\n            LoadExportNo: LookUp(FinalCollection,cr519_upc=upcInput.Text,LoadExportNo),\r\n            SalesOrderNo: LookUp(FinalCollection,cr519_upc=upcInput.Text,SalesOrderNo),\r\n            LineNumber: ThisItem.LineNumber,\r\n            ItemID: ThisItem.ItemID,\r\n            Company:LookUp(FinalCollection,cr519_upc=upcInput.Text,Company),\r\n            LineRECID:LookUp(FinalCollection,cr519_upc=upcInput.Text,'Line RECID'),\r\n            MPN:LookUp(FinalCollection,cr519_upc=upcInput.Text,MPN)\r\n    }\r\n    );\r\n    Patch(FinalCollection,LookUp(FinalCollection,cr519_upc=upcInput.Text&& LineNumber = ThisItem.LineNumber),\r\n        {Quantity: LookUp(FinalCollection,cr519_upc=upcInput.Text&& LineNumber = ThisItem.LineNumber,Quantity)-LookUp(FinalCollection,cr519_upc=upcInput.Text&& LineNumber = ThisItem.LineNumber,Quantity)});\r\n    Reset(SerialNInput);\r\n\r\nSetFocus(upcInput);\r\nReset(upcInput);\r\nSet(copyUPC,Blank());\r\nNotify(\"Serial Number is not Required\",NotificationType.Information,2000);\r\n    \r\n,SetFocus(SerialNInput)));\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\nIf(!IsBlank(LookUp(FinalCollection,Quantity <> 0 && upcInput.Text = cr519_upc)),\r\n\r\nSetFocus(SerialNInput)\r\n//Reset(upcInput);\r\n//Set(copyUPC,\"\");\r\n\r\n\r\n)\r\n\r\n\r\n"
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Size: =19
+                  Text: ="Comfirm"
+                  Visible: =false
+                  Width: =120
+                  X: =251
+                  Y: =69
+      - LabelUPC:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Font: =Font.'Open Sans'
+            Text: ="UPC"
+            Width: =92
+            Y: =83
+      - LabelSRN:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Font: =Font.'Open Sans'
+            Height: =47
+            Text: ="S/N"
+            Visible: =If(upcError.Visible = false || IsBlank(upcInput.Text),true,false)
+            Width: =92
+            Y: =201
+      - SerialNInput:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Default: =snOutput
+            Font: =Font.'Open Sans'
+            HoverBorderColor: =RGBA(0, 18, 107, 1)
+            HoverFill: =RGBA(186, 202, 226, 1)
+            OnChange: =Select(UpdateSNBT)
+            Visible: =If(upcError.Visible = false || IsBlank(upcInput.Text),true,false)
+            Width: =392
+            X: =92
+            Y: =191
+      - Avalible:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(54, 176, 75, 1)
+            Font: =Font.'Open Sans'
+            FontWeight: =FontWeight.Bold
+            Height: =37
+            Size: =15
+            Text: ="Avalible"
+            Visible: |-
+              =If(
+                  IsBlank(LookUp(FinalCollection, cr519_upc =upcInput.Text && Quantity > 0)),false,true)
+            Width: =116
+            X: =117
+            Y: =153
+      - UpdateSNBT:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =ColorFade(Self.Fill, -15%)
+            Color: =RGBA(255, 255, 255, 1)
+            DisabledBorderColor: =RGBA(166, 166, 166, 1)
+            Fill: =RGBA(56, 96, 178, 1)
+            Font: =Font.'Open Sans'
+            HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+            OnSelect: "=If(IsBlank(SerialNInput.Text),false,\r\n    If(DupSN.Visible = true,Notify(\"Duplicate S/N Number, Please Check\",NotificationType.Error,3000),\r\n    \r\n    Patch(confirmedList,Defaults(confirmedList),{\r\n            UPC:upcInput.Text,\r\n            SerialNo: SerialNInput.Text,\r\n            LoadExportNo: LookUp(FinalCollection,cr519_upc=upcInput.Text,LoadExportNo),\r\n            SalesOrderNo: LookUp(FinalCollection,cr519_upc=upcInput.Text,SalesOrderNo),\r\n            LineNumber: Value(lineNumPD.Text),\r\n            ItemID: LookUp(FinalCollection,cr519_upc=upcInput.Text,ItemID),\r\n            Company:LookUp(FinalCollection,cr519_upc=upcInput.Text,Company),\r\n            LineRECID:LookUp(FinalCollection,cr519_upc=upcInput.Text,'Line RECID'),\r\n            MPN:LookUp(FinalCollection,cr519_upc=upcInput.Text,MPN),\r\n            IDkey:LookUp(FinalCollection,cr519_upc=upcInput.Text,LoadExportSalesOrder)\r\n    }\r\n    );\r\n    Patch(FinalCollection,LookUp(FinalCollection,cr519_upc=upcInput.Text && LineNumber = Value(lineNumPD.Text)),\r\n        {Quantity: LookUp(FinalCollection,cr519_upc=upcInput.Text && LineNumber = Value(lineNumPD.Text),Quantity)-1});\r\n    Reset(SerialNInput);\r\n    Reset(upcInput);\r\n    Set(copyUPC,\"\");\r\n\r\n//Patch(FinalCollection,LookUp(FinalCollection,cr519_upc=upcInput.Text && LineNumber = Value(lineNumPD.Text))\r\n    \r\n);\r\n\r\n);\r\n\r\n\r\n\r\n   If(IsBlank(LookUp(FinalCollection,Quantity <> 0 && upcInput.Text = cr519_upc)),\r\n   \r\nSet(copyUPC,\"\");\r\nSet(snOutput,Blank());\r\nSetFocus(upcInput);\r\nReset(upcInput),\r\nSetFocus(upcInput);\r\n\r\n\r\n\r\n);\r\nSet(snOutput,\"\");\r\nSet(snOutput,Blank());\r\n\r\n"
+            PressedBorderColor: =Self.Fill
+            PressedColor: =Self.Fill
+            PressedFill: =Self.Color
+            Size: =19
+            Text: ="Comfirm"
+            Visible: =If(Avalible.Visible = true,true,false)
+            Width: =120
+            X: =497
+            Y: =191
+      - LabelSNER:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(255, 0, 0, 1)
+            Font: =Font.'Open Sans'
+            Height: =37
+            Size: =15
+            Text: ="Scan or Insert Serial Number"
+            Visible: =If(IsBlank(SerialNInput.Text) && Avalible.Visible = true, true, false)
+            Width: =403
+            X: =94
+            Y: =261
+      - DupSN:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(255, 0, 0, 1)
+            Font: =Font.'Open Sans'
+            Height: =37
+            Size: =15
+            Text: ="Duplicate Serial Number"
+            Visible: |-
+              =If(SerialNInput.Text = "-",false,
+              If(Upper(SerialNInput.Text) in Upper(LookUp(confirmedList,SerialNo = SerialNInput.Text,SerialNInput.Text)) && Not(IsBlank(SerialNInput.Text)),true,false)
+              )
+            Width: =403
+            X: =94
+            Y: =270
+      - SubmitBT:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =ColorFade(Self.Fill, -15%)
+            Color: =RGBA(255, 255, 255, 1)
+            DisabledBorderColor: =RGBA(166, 166, 166, 1)
+            Fill: =RGBA(56, 96, 178, 1)
+            Font: =Font.'Open Sans'
+            HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+            OnSelect: |+
+              =If(LookUp(SNP_LoadExportSalesOrders,LoadExportNo = LoadExportBox.Selected.Value && MPN in FinalCollection.MPN ,Scanned) = 0 ,
+              If(LookUp(FinalCollection,ItemID in confirmedList.ItemID,Quantity) <> 0,Notify("Please update the serial number already filled in."),
+
+              ForAll(confirmedList,
+                  Patch(SNP_SerialNumbers,Defaults(SNP_SerialNumbers),
+                  {   LoadExportNo: LoadExportNo,
+                      SalesOrderNo: SalesOrderNo,
+                      LineNumber: Value(LineNumber),
+                      ItemID: ItemID,
+                      UPC: UPC,
+                      SerialNo: SerialNo,
+                      Company: Company,
+                      LineRECID: LineRECID,
+                      sent:0
+                  }
+                  )
+              );
+              Set(varLoadExportNo, LoadExportBox.Selected.Value);
+              ForAll(
+                  confirmedList,
+                  With(
+                      {currentIDkey: GUID(ThisRecord.IDkey)},
+                      Patch(
+                          SNP_LoadExportSalesOrders,
+                          LookUp(
+                              SNP_LoadExportSalesOrders,
+                              LoadExportSalesOrder = currentIDkey
+                          ),
+                          {Scanned: 1}
+                      )
+                  )
+              );
+
+              //Patch(SNP_LoadExportSalesOrders,Filter(SNP_LoadExportSalesOrders,LoadExportNo = LoadExportBox.Selected.Result),
+                      //{Scanned:1});
+
+              Clear(LoadExportCollection);
+              Reset(LoadExportBox);
+              Set(copyUPC,Blank());
+              Back();
+
+              ),Notify("Some Line in Load Export Number is already submitted",NotificationType.Error,4000)
+
+              );
+              Refresh(SNP_LoadExportSalesOrders);
+              Refresh(SNP_ItemMasters);
+              Refresh(SNP_SerialNumbers);
+
+
+            PressedBorderColor: =Self.Fill
+            PressedColor: =Self.Fill
+            PressedFill: =Self.Color
+            Text: ="Submit"
+            X: =180
+            Y: =1054
+      - ProductHeader:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(102, 182, 227, 1)
+            Font: =Font.'Open Sans'
+            FontWeight: =FontWeight.Bold
+            Height: =29
+            Size: =15
+            Text: ="Product Detail From " & LoadExportBox.Selected.Value
+            Width: =640
+            Y: =316
+      - SN Header:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            BorderThickness: =1
+            Color: =RGBA(255, 255, 255, 1)
+            Fill: =RGBA(202, 202, 202, 1)
+            Font: =Font.'Open Sans'
+            Height: =29
+            Size: =15
+            Text: ="Serial Number "
+            Width: =640
+            Y: =680
+      - AllQTY:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Font: =Font.'Open Sans'
+            Height: =55
+            Text: =Sum(FinalCollection,Quantity)
+            Visible: =false
+            Width: =87
+            X: =552
+            Y: =261
+      - AllQTYShow:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Font: =Font.'Open Sans'
+            FontWeight: =FontWeight.Bold
+            Height: =69
+            Size: =18
+            Text: |-
+              ="Total QTY : " & Sum(FinalCollection,Quantity)
+            Width: =204
+            X: =435
+            Y: =261
+      - mpnShowdetail:
+          Control: Label@2.5.1
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Font: =Font.'Open Sans'
+            FontWeight: =FontWeight.Bold
+            Height: =37
+            PaddingBottom: =0
+            PaddingRight: =0
+            PaddingTop: =0
+            Size: =19
+            Text: |-
+              ="MPN : " & LookUp(FinalCollection,cr519_upc = upcInput.Text,MPN)
+            Visible: |-
+              =If(
+                  IsBlank(LookUp(FinalCollection, cr519_upc =upcInput.Text && Quantity > 0)),false,true)
+            Width: =384
+            X: =233
+            Y: =153
+      - itemIDInput:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Default: =copyitemID
+            Font: =Font.'Open Sans'
+            HoverBorderColor: =RGBA(0, 18, 107, 1)
+            HoverFill: =RGBA(186, 202, 226, 1)
+            OnChange: =Select(UpdateSNLog)
+            Visible: =false
+            Width: =525
+            X: =115
+            Y: =83
+      - UpdateSNLog_1:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =ColorFade(Self.Fill, -15%)
+            Color: =RGBA(255, 255, 255, 1)
+            DisabledBorderColor: =RGBA(166, 166, 166, 1)
+            Fill: =RGBA(56, 96, 178, 1)
+            Font: =Font.'Open Sans'
+            HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+            HoverColor: =RGBA(255, 255, 255, 1)
+            HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+            OnSelect: "=If(!(upcInput.Text in FinalCollection.cr519_upc) || upcInput.Text in confirmedList.UPC,false,        // for sntrack = 0 only \r\n    If((upcInput.Text in FinalCollection.cr519_upc && LookUp(FinalCollection,cr519_upc=upcInput.Text,cr519_sntrack) = 0), \r\n    //&& !(upcInput in confirmed.UPC),\r\n\r\n\r\n    Patch(confirmedList,Defaults(confirmedList),{\r\n            UPC:upcInput.Text,\r\n            SerialNo: \"-\",\r\n            LoadExportNo: LookUp(FinalCollection,cr519_upc=upcInput.Text,LoadExportNo),\r\n            SalesOrderNo: LookUp(FinalCollection,cr519_upc=upcInput.Text,SalesOrderNo),\r\n            LineNumber: LookUp(FinalCollection,cr519_upc=upcInput.Text,LineNumber),\r\n            ItemID: LookUp(FinalCollection,cr519_upc=upcInput.Text,ItemID),\r\n            Company:LookUp(FinalCollection,cr519_upc=upcInput.Text,Company),\r\n            LineRECID:LookUp(FinalCollection,cr519_upc=upcInput.Text,'Line RECID'),\r\n            MPN:LookUp(FinalCollection,cr519_upc=upcInput.Text,MPN),\r\n            IDkey:LookUp(FinalCollection,cr519_upc=upcInput.Text,LoadExportSalesOrder)\r\n    }\r\n    );\r\n    Patch(FinalCollection,LookUp(FinalCollection,cr519_upc=upcInput.Text),\r\n        {Quantity: LookUp(FinalCollection,cr519_upc=upcInput.Text,Quantity)-LookUp(FinalCollection,cr519_upc=upcInput.Text,Quantity)});\r\n    Reset(SerialNInput);\r\n    Reset(upcInput);\r\n\r\nSetFocus(upcInput);\r\nReset(upcInput);\r\nSet(copyUPC,Blank());\r\nNotify(\"Serial Number is not Required\",NotificationType.Information,2000);\r\n    \r\n,SetFocus(SerialNInput)));\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n//Continue To Scan S/n\r\n//If(!IsBlank(LookUp(FinalCollection,Quantity <> 0 && upcInput.Text = cr519_upc)),\r\n\r\n//SetFocus(upcInput)\r\n//Reset(upcInput);\r\n//Set(copyUPC,\"\");\r\n\r\n\r\n//)\r\n\r\n\r\n"
+            PressedBorderColor: =Self.Fill
+            PressedColor: =Self.Fill
+            PressedFill: =Self.Color
+            Size: =19
+            Text: ="Comfirm"
+            Visible: =false
+            Width: =120
+            X: =251
+            Y: =69
+      - snBarcode:
+          Control: BarcodeReader@1.0.25
+          Properties:
+            Height: =52
+            OnScan: |-
+              =Set(snOutput,First(snBarcode.Barcodes).Value);
+              //SetFocus(UpdateSNBT);
+            ScanningMode: ='BarcodeReader.ScanningMode'.AutomaticallyScan
+            Text: ="S/N"
+            Width: =75
+            X: =8
+            Y: =201
